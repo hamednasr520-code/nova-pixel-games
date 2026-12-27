@@ -1,0 +1,28 @@
+name: Unzip site
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - landing-site.zip
+      - .github/workflows/unzip-site.yml
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract site
+        run: |
+          if [ ! -f landing-site.zip ]; then echo 'No zip'; exit 0; fi
+          mkdir -p _extract
+          unzip -o landing-site.zip -d _extract
+          src=_extract
+          if [ ! -f "$src/index.html" ]; then found=$(find _extract -maxdepth 3 -name index.html | head -n 1); src=$(dirname "$found"); fi
+          cp -a "$src"/. .
+          rm -rf _extract landing-site.zip
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit -m 'Publish Nova Pixel landing site' || exit 0
+          git push
